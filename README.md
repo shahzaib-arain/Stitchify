@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stitchify 🧵
 
-## Getting Started
+> **AI-Powered 3D Clothing Customization & E-Commerce Platform**
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 🎯 Problem Statement
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Traditional online apparel stores offer static product catalogs with rigid designs and limited personalization. Customers who want custom clothing face major friction points:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Lack of Real-Time Visual Proofing**: Customers cannot visualize how custom graphics, text, or AI-generated artwork will realistically look on heavy fabric garments (tees, hoodies, polos, cargos) before ordering.
+- **Disconnected Customization Workflows**: Design creation, sizing, placement proofing, and checkout exist in fragmented tools rather than a unified studio environment.
+- **Impersonal E-Commerce**: E-commerce platforms lack generative AI capabilities to convert plain text ideas into print-ready artwork on demand.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 💡 Solution
 
-To learn more about Next.js, take a look at the following resources:
+**Stitchify** is a luxury, AI-first clothing customization web application designed for next-generation streetwear and fashion-forward brands.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Interactive 360° 3D & 2D Studio**: Users can switch seamlessly between 2D print placement proofing and a full WebGL 360-degree interactive 3D model with realistic fabric shading and studio floor contact shadows.
+- **Generative AI Artwork Engine**: Integrated AI designer allowing customers to type text prompts (e.g. *"Japanese Irezumi dragon in fine linework"*) and generate print-ready graphics directly onto their garment canvas.
+- **Complete Studio-to-Checkout Pipeline**: Full e-commerce suite featuring dynamic print placement controls (Front, Back, Sleeves), color swatches, GSM fabric specs, instant cart drawers, RHF/Zod validated checkout, and user profile tracking.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🛠️ Tech Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Core Framework**: Next.js 15 (App Router), React 19, TypeScript
+- **Styling & Design System**: Tailwind CSS v4 (`@theme`), Vanilla CSS design system
+- **3D Graphics & Canvas**: Three.js, React Three Fiber (`@react-three/fiber`), Drei (`@react-three/drei`)
+- **Animations & Micro-Interactions**: Framer Motion
+- **State Management**: Zustand, Zundo (Temporal undo/redo history)
+- **Data & Form Validation**: TanStack Query (React Query), React Hook Form, Zod
+- **UI Notifications**: Sonner, Canvas Confetti

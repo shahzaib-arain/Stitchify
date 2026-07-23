@@ -1,26 +1,195 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ══════════════════════════════════════════════════════════════════════════════
+   STITCHIFY — LUXURY EDITORIAL LIGHT DESIGN SYSTEM
+   Tailwind v4 CSS-first config via @theme
+══════════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ─── Colors ─────────────────────────────────────────────────────────────── */
+
+  /* Brand — High-contrast Slate & Deep Violet Accent */
+  --color-brand-50: #f4f5f9;
+  --color-brand-100: #e5e7f0;
+  --color-brand-200: #cbcfdf;
+  --color-brand-300: #a2a8c6;
+  --color-brand-400: #7177a6;
+  --color-brand-500: #4f5385;
+  --color-brand-600: #3b3d68;
+  --color-brand-700: #111827;
+  --color-brand-800: #0f172a;
+  --color-brand-900: #030712;
+
+  /* Accent — Pure Luxury Indigo / Slate */
+  --color-accent-50: #eef2ff;
+  --color-accent-100: #e0e7ff;
+  --color-accent-500: #6366f1;
+  --color-accent-600: #4f46e5;
+
+  /* Surface / Light Backgrounds */
+  --color-surface-950: #ffffff;
+  --color-surface-900: #fcfcfd;
+  --color-surface-800: #f8f9fa;
+  --color-surface-700: #f1f5f9;
+  --color-surface-600: #e2e8f0;
+  --color-surface-500: #cbd5e1;
+  --color-surface-400: #94a3b8;
+  --color-surface-300: #64748b;
+
+  /* Glass Light */
+  --color-glass-white: rgba(255, 255, 255, 0.85);
+  --color-glass-white-hover: rgba(255, 255, 255, 0.95);
+  --color-glass-border: rgba(15, 23, 42, 0.08);
+  --color-glass-border-hover: rgba(15, 23, 42, 0.16);
+
+  /* Text Light Theme */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: rgba(15, 23, 42, 0.7);
+  --color-text-muted: rgba(15, 23, 42, 0.45);
+  --color-text-brand: #111827;
+
+  /* ─── Typography ──────────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', 'system-ui', '-apple-system', 'sans-serif';
+  --font-display: 'Space Grotesk', 'Inter', 'sans-serif';
+  --font-mono: 'JetBrains Mono', 'monospace';
+
+  /* ─── Spacing ─────────────────────────────────────────────────────────────── */
+  --spacing-section: 6rem;
+  --spacing-page: 1.5rem;
+
+  /* ─── Border Radius ───────────────────────────────────────────────────────── */
+  --radius-glass: 1rem;
+  --radius-card: 0.75rem;
+  --radius-button: 0.5rem;
+
+  /* ─── Shadows ─────────────────────────────────────────────────────────────── */
+  --shadow-glow-brand: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.04);
+  --shadow-card-hover: 0 20px 40px rgba(0, 0, 0, 0.08);
+  --shadow-glass: 0 8px 30px rgba(0, 0, 0, 0.06);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ══════════════════════════════════════════════════════════════════════════════
+   GLOBAL BASE STYLES — CLEAN WHITE EDITORIAL
+══════════════════════════════════════════════════════════════════════════════ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0f172a;
+}
+
+::selection {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   TYPOGRAPHY & UTILITIES
+══════════════════════════════════════════════════════════════════════════════ */
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #0f172a 0%, #475569 50%, #0f172a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.text-gradient-accent {
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.glass-hover:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.bg-mesh {
+  background:
+    radial-gradient(ellipse at 10% 10%, rgba(241, 245, 249, 0.8) 0%, transparent 60%),
+    radial-gradient(ellipse at 90% 90%, rgba(248, 250, 252, 0.9) 0%, transparent 60%),
+    #ffffff;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.btn-primary {
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: var(--radius-button);
+  padding: 0.75rem 1.75rem;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  border-radius: var(--radius-button);
+  padding: 0.75rem 1.75rem;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  background: #f8f9fa;
+  border-color: #0f172a;
 }
