@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { Star, Heart, Share2, Sparkles, ShoppingCart, Check, Truck, RotateCcw, RotateCw, Shield } from 'lucide-react'
 import type { Product } from '@/types/product'
 import type { ProductSize } from '@/types/product'
-import { formatPrice, cn } from '@/lib/utils'
+import { formatPrice, cn, resolveImageUrl } from '@/lib/utils'
 import { useCartStore } from '@/store/cartStore'
 import { useUIStore } from '@/store/uiStore'
 import { mockReviews } from '@/mock/reviews'
@@ -45,6 +45,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   }
 
   const [show360, setShow360] = useState(false)
+  const [selectedImgIndex, setSelectedImgIndex] = useState(0)
 
   return (
     <div className="min-h-screen pt-16 bg-white">
@@ -52,16 +53,21 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         <div className="grid lg:grid-cols-2 gap-16 items-start">
           {/* ─── Left: Product Visual / 360 View ────────────────────────────────────────── */}
           <div className="lg:sticky lg:top-24">
-            <div className="relative rounded-3xl overflow-hidden bg-slate-50 aspect-square border border-slate-200/80 shadow-lg">
+            <div className="relative rounded-3xl overflow-hidden bg-slate-50 aspect-square border border-slate-200/80 shadow-lg flex items-center justify-center p-4">
               {show360 ? (
                 <div className="w-full h-full p-2">
-                  <Apparel3DViewerDynamic colorHex={selectedColor.hex} category={product.category} />
+                  <Apparel3DViewerDynamic
+                    colorHex={selectedColor.hex}
+                    category={product.category}
+                    frontImageUrl={resolveImageUrl(product?.images?.[0])}
+                    backImageUrl={resolveImageUrl(product?.images?.[1])}
+                  />
                 </div>
               ) : (
                 <img
-                  src={product.images[0]}
-                  alt={product.name}
-                  className="w-full h-full object-cover object-center"
+                  src={resolveImageUrl(product.images[selectedImgIndex] || product.images[0])}
+                  alt={`${product.name} ${selectedImgIndex === 1 ? 'Back' : 'Front'}`}
+                  className="w-full h-full object-contain drop-shadow-lg"
                 />
               )}
 
@@ -83,20 +89,22 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </button>
             </div>
 
-            {/* Thumbnail row */}
+            {/* Real Uploaded Front & Back Image Thumbnails */}
             <div className="flex gap-3 mt-4">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
+              {product.images.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => { setSelectedImgIndex(idx); setShow360(false) }}
                   className={cn(
-                    'flex-1 aspect-square rounded-xl bg-surface-800 border overflow-hidden flex items-center justify-center cursor-pointer transition-all',
-                    i === 0 ? 'border-violet-500' : 'border-white/6 hover:border-white/20'
+                    'flex-1 aspect-square rounded-2xl bg-slate-50 border-2 overflow-hidden flex items-center justify-center p-2 transition-all cursor-pointer relative group',
+                    selectedImgIndex === idx && !show360 ? 'border-slate-900 shadow-sm' : 'border-slate-200 hover:border-slate-400'
                   )}
                 >
-                  <div className="text-5xl" style={{ color: selectedColor.hex }}>
-                    {PRODUCT_EMOJI[product.category] ?? '👕'}
-                  </div>
-                </div>
+                  <img src={resolveImageUrl(img)} alt={`View ${idx === 0 ? 'Front' : 'Back'}`} className="w-full h-full object-contain drop-shadow-sm" />
+                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-900/80 text-white text-[9px] font-bold">
+                    {idx === 0 ? 'Front' : 'Back'}
+                  </span>
+                </button>
               ))}
             </div>
           </div>

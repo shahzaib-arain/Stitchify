@@ -75,3 +75,13 @@ export function formatRelativeTime(dateString: string): string {
   if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`
   return `${Math.floor(diffDays / 365)} years ago`
 }
+
+/** Resolve image URL to absolute backend endpoint if starting with /uploads/ */
+export function resolveImageUrl(url: string | undefined | null): string {
+  if (!url) return ''
+  if (url.startsWith('/uploads/')) {
+    const backendUrl = process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '') || 'http://localhost:8080'
+    return `${backendUrl}${url}`
+  }
+  return url
+}

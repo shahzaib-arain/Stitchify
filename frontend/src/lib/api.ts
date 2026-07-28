@@ -132,6 +132,53 @@ const products = {
 
   reviews: (productId: string) =>
     request<unknown[]>(`/products/${productId}/reviews`),
+
+  create: (body: unknown) =>
+    request<ApiProduct>('/products', {
+      method: 'POST',
+      token: getToken(),
+      body,
+    }),
+
+  delete: (id: string) =>
+    request<void>(`/products/${id}`, {
+      method: 'DELETE',
+      token: getToken(),
+    }),
+
+  clearAll: () =>
+    request<void>('/products', {
+      method: 'DELETE',
+      token: getToken(),
+    }),
+
+  uploadImage: async (file: File): Promise<string> => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const token = getToken()
+    const headers: HeadersInit = {}
+    if (token) headers['Authorization'] = `Bearer ${token}`
+
+    const res = await fetch(`${BASE_URL}/uploads/products`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    })
+
+    if (!res.ok) {
+      let errorMessage = `Upload error ${res.status}`
+      try {
+        const errJson = await res.json()
+        errorMessage = errJson?.message ?? errJson?.error ?? errorMessage
+      } catch {
+        // ignore
+      }
+      throw new Error(errorMessage)
+    }
+
+    const json = await res.json()
+    return json.data.url as string
+  },
 }
 
 // ── Stickers / Designs ────────────────────────────────────────────────────────

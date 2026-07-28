@@ -16,7 +16,9 @@ public class ProductMapper {
         if (entity == null) return null;
 
         List<String> imageUrls = entity.getImages() != null
-                ? entity.getImages().stream().map(ProductImageEntity::getImageUrl).toList()
+                ? entity.getImages().stream()
+                        .sorted(java.util.Comparator.comparingInt(ProductImageEntity::getDisplayOrder))
+                        .map(ProductImageEntity::getImageUrl).toList()
                 : List.of();
 
         List<ProductColorDto> colors = entity.getColors() != null

@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { Search, X, Star, ArrowRight, Sparkles, Flame } from 'lucide-react'
 import { useProductStore } from '@/store/productStore'
 import type { ProductCategory } from '@/types/product'
-import { formatPrice } from '@/lib/utils'
+import { formatPrice, resolveImageUrl, cn } from '@/lib/utils'
 import { staggerContainer, fadeInUp } from '@/lib/animations'
 
 const CATEGORIES = [
@@ -148,14 +148,29 @@ export default function CollectionsClient() {
                   <Link href={`/products/${product.slug}`} className="absolute inset-0 z-0" aria-label={product.name} />
                   <div className="relative aspect-square bg-slate-100 overflow-hidden pointer-events-none">
                     <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                      src={resolveImageUrl(product.images[0])}
+                      alt={`${product.name} Front`}
+                      className={cn(
+                        'w-full h-full object-contain p-2 transition-all duration-500',
+                        product.images[1] ? 'group-hover:opacity-0 scale-100' : 'group-hover:scale-105'
+                      )}
                     />
+                    {product.images[1] && (
+                      <img
+                        src={resolveImageUrl(product.images[1])}
+                        alt={`${product.name} Back`}
+                        className="w-full h-full object-contain p-2 absolute inset-0 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                      />
+                    )}
 
                     {/* Badges */}
                     <div className="absolute top-3 left-3 flex gap-1.5 z-20">
                       {product.isNew && <span className="px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold shadow-xs">NEW</span>}
+                      {product.images[1] && (
+                        <span className="px-2.5 py-1 rounded-full bg-slate-900/90 backdrop-blur-xs text-white text-[10px] font-bold shadow-xs border border-slate-700">
+                          Front & Back
+                        </span>
+                      )}
                       {product.isBestseller && (
                         <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold shadow-xs">
                           <Flame className="w-3 h-3" /> HOT

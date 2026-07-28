@@ -24,4 +24,12 @@ public class WebConfig implements WebMvcConfigurer {
             .addResourceHandler("/uploads/**")
             .addResourceLocations(absolutePath);
     }
+
+    @Override
+    public void addCorsMappings(org.springframework.web.servlet.config.annotation.CorsRegistry registry) {
+        registry.addMapping("/uploads/**")
+                .allowedOriginPatterns("*")
+                .allowedMethods("GET", "HEAD", "OPTIONS")
+                .allowedHeaders("*");
+    }
 }

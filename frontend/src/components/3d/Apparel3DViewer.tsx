@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, ContactShadows, Float, Environment } from '@react-three/drei'
 import { ShirtModel } from './ShirtModel'
@@ -9,10 +9,20 @@ import { RotateCw, RefreshCw, Eye, Move } from 'lucide-react'
 interface Apparel3DViewerProps {
   colorHex: string
   category?: string
+  imageUrl?: string
+  frontImageUrl?: string
+  backImageUrl?: string
   className?: string
 }
 
-export default function Apparel3DViewer({ colorHex, category = 'shirts', className = '' }: Apparel3DViewerProps) {
+export default function Apparel3DViewer({
+  colorHex,
+  category = 'shirts',
+  imageUrl,
+  frontImageUrl,
+  backImageUrl,
+  className = '',
+}: Apparel3DViewerProps) {
   const [isAutoRotating, setIsAutoRotating] = useState(false)
   const controlsRef = useRef<any>(null)
 
@@ -48,9 +58,17 @@ export default function Apparel3DViewer({ colorHex, category = 'shirts', classNa
         />
         <directionalLight position={[-5, 3, -5]} intensity={0.4} />
 
-        {/* 3D Model with Floating Effect */}
+        {/* 3D Model with Floating Effect & Suspense Fallback */}
         <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.3}>
-          <ShirtModel colorHex={colorHex} isRotating={isAutoRotating} />
+          <Suspense fallback={null}>
+            <ShirtModel
+              colorHex={colorHex}
+              imageUrl={imageUrl}
+              frontImageUrl={frontImageUrl}
+              backImageUrl={backImageUrl}
+              isRotating={isAutoRotating}
+            />
+          </Suspense>
         </Float>
 
         {/* Realistic Floor Shadow */}

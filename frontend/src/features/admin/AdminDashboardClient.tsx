@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, ShoppingBag, Palette, PackageCheck, LogOut, Plus, Trash2,
   Edit, CheckCircle2, Clock, Truck, ShieldAlert, DollarSign, Search, X, Sparkles,
-  ArrowUpRight, Eye, RefreshCw, ShieldCheck
+  ArrowUpRight, Eye, RefreshCw, ShieldCheck, Upload, AlertCircle, Loader2
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useProductStore } from '@/store/productStore'
@@ -15,7 +15,8 @@ import { useOrderStore } from '@/store/orderStore'
 import type { Product, ProductCategory, ProductSize } from '@/types/product'
 import type { Design, DesignCategory } from '@/types/design'
 import type { Order, OrderStatus } from '@/types/order'
-import { formatPrice, cn } from '@/lib/utils'
+import { formatPrice, cn, resolveImageUrl } from '@/lib/utils'
+import { api } from '@/lib/api'
 import { toast } from 'sonner'
 import Link from 'next/link'
 
@@ -321,11 +322,32 @@ function ProductsSection() {
         {filtered.map((product) => (
           <div key={product.id} className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-400 transition-all">
             <div>
-              <div className="aspect-square rounded-xl bg-slate-100 overflow-hidden mb-3 relative">
-                <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
-                <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-slate-900 text-[10px] font-mono uppercase font-bold border border-slate-200 shadow-xs">
-                  {product.category}
-                </span>
+              <div className="aspect-square rounded-xl bg-slate-100 overflow-hidden mb-3 relative flex items-center justify-center p-2 group cursor-pointer">
+                <img
+                  src={resolveImageUrl(product.images[0])}
+                  alt={`${product.name} Front`}
+                  className={cn(
+                    'w-full h-full object-contain drop-shadow-md transition-opacity duration-300',
+                    product.images[1] ? 'group-hover:opacity-0' : ''
+                  )}
+                />
+                {product.images[1] && (
+                  <img
+                    src={resolveImageUrl(product.images[1])}
+                    alt={`${product.name} Back`}
+                    className="w-full h-full object-contain drop-shadow-md absolute inset-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  />
+                )}
+                <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-slate-900 text-[10px] font-mono uppercase font-bold border border-slate-200 shadow-xs">
+                    {product.category}
+                  </span>
+                  {product.images[1] && (
+                    <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[9px] font-bold shadow-xs">
+                      Front & Back
+                    </span>
+                  )}
+                </div>
               </div>
 
               <h3 className="font-bold text-slate-900 text-sm leading-tight">{product.name}</h3>
@@ -345,9 +367,9 @@ function ProductsSection() {
                 <Edit className="w-3.5 h-3.5" /> Edit
               </button>
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (confirm(`Delete "${product.name}"?`)) {
-                    deleteProduct(product.id)
+                    await deleteProduct(product.id)
                     toast.success('Product deleted')
                   }
                 }}
@@ -366,9 +388,9 @@ function ProductsSection() {
         {showAddModal && (
           <ProductFormModal
             onClose={() => setShowAddModal(false)}
-            onSubmit={(data) => {
-              addProduct(data)
-              toast.success('New product added successfully!')
+            onSubmit={async (data) => {
+              await addProduct(data)
+              toast.success('New product saved to database successfully!')
               setShowAddModal(false)
             }}
           />
@@ -381,7 +403,7 @@ function ProductsSection() {
           <ProductFormModal
             initialData={editingProduct}
             onClose={() => setEditingProduct(null)}
-            onSubmit={(data) => {
+            onSubmit={async (data) => {
               updateProduct(editingProduct.id, data)
               toast.success('Product updated successfully!')
               setEditingProduct(null)
@@ -400,7 +422,7 @@ function ProductFormModal({
 }: {
   initialData?: Product
   onClose: () => void
-  onSubmit: (data: Omit<Product, 'id' | 'createdAt'>) => void
+  onSubmit: (data: Omit<Product, 'id' | 'createdAt'>) => Promise<void> | void
 }) {
   const [name, setName] = useState(initialData?.name ?? '')
   const [slug, setSlug] = useState(initialData?.slug ?? '')
@@ -409,47 +431,104 @@ function ProductFormModal({
   const [compareAtPrice, setCompareAtPrice] = useState(initialData?.compareAtPrice ?? 3999)
   const [description, setDescription] = useState(initialData?.description ?? '')
   const [tagline, setTagline] = useState(initialData?.tagline ?? '')
-  const [imageUrl, setImageUrl] = useState(
-    initialData?.images[0] ??
-      'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=1000&auto=format&fit=crop'
-  )
+  const [frontImageUrl, setFrontImageUrl] = useState(initialData?.images[0] ?? '')
+  const [backImageUrl, setBackImageUrl] = useState(initialData?.images[1] ?? '')
+  const [isUploadingFront, setIsUploadingFront] = useState(false)
+  const [isUploadingBack, setIsUploadingBack] = useState(false)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleFileUpload = async (type: 'front' | 'back', file: File) => {
+    setValidationError(null)
+
+    if (!file) {
+      setValidationError(`Please select a ${type} shirt image file.`)
+      return
+    }
+
+    const allowedTypes = ['image/png', 'image/webp', 'image/jpeg', 'image/jpg']
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      setValidationError(`Unsupported format for ${type} image. Please upload a PNG or WEBP file.`)
+      return
+    }
+
+    const maxSizeBytes = 10 * 1024 * 1024 // 10MB limit
+    if (file.size > maxSizeBytes) {
+      setValidationError(`The ${type} image file size exceeds the 10 MB limit.`)
+      return
+    }
+
+    if (type === 'front') setIsUploadingFront(true)
+    else setIsUploadingBack(true)
+
+    try {
+      const uploadedUrl = await api.products.uploadImage(file)
+      if (type === 'front') {
+        setFrontImageUrl(uploadedUrl)
+        toast.success('Front shirt image uploaded!')
+      } else {
+        setBackImageUrl(uploadedUrl)
+        toast.success('Back shirt image uploaded!')
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : `Failed to upload ${type} shirt image`
+      setValidationError(msg)
+      toast.error(msg)
+    } finally {
+      if (type === 'front') setIsUploadingFront(false)
+      else setIsUploadingBack(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!frontImageUrl || !backImageUrl) {
+      setValidationError('Validation Error: You MUST upload BOTH Front and Back shirt images before adding a product.')
+      return
+    }
+
+    setIsSubmitting(true)
     const productSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
 
-    onSubmit({
-      name,
-      slug: productSlug,
-      category,
-      price: Number(price),
-      compareAtPrice: Number(compareAtPrice) || undefined,
-      currency: 'PKR',
-      description,
-      tagline: tagline || `${category.toUpperCase()} • Premium Quality`,
-      images: [imageUrl],
-      colors: initialData?.colors ?? [
-        { name: 'Obsidian Black', hex: '#121212', stock: 100 },
-        { name: 'Pure White', hex: '#F9FAFB', stock: 100 },
-      ],
-      sizes: initialData?.sizes ?? ['S', 'M', 'L', 'XL'],
-      tags: initialData?.tags ?? ['streetwear', category, 'premium'],
-      designAreas: initialData?.designAreas ?? [
-        { id: 'front', label: 'Front Chest' },
-        { id: 'back', label: 'Full Back' },
-      ],
-      rating: initialData?.rating ?? 5.0,
-      reviewCount: initialData?.reviewCount ?? 12,
-      stock: initialData?.stock ?? 100,
-      isFeatured: true,
-      isNew: true,
-      isBestseller: false,
-    })
+    try {
+      await onSubmit({
+        name,
+        slug: productSlug,
+        category,
+        price: Number(price),
+        compareAtPrice: Number(compareAtPrice) || undefined,
+        currency: 'PKR',
+        description,
+        tagline: tagline || `${category.toUpperCase()} • Premium Quality`,
+        images: [frontImageUrl, backImageUrl],
+        colors: initialData?.colors ?? [
+          { name: 'Obsidian Black', hex: '#121212', stock: 100 },
+          { name: 'Pure White', hex: '#F9FAFB', stock: 100 },
+        ],
+        sizes: initialData?.sizes ?? ['S', 'M', 'L', 'XL'],
+        tags: initialData?.tags ?? ['streetwear', category, 'premium'],
+        designAreas: initialData?.designAreas ?? [
+          { id: 'front', label: 'Front Chest' },
+          { id: 'back', label: 'Full Back' },
+        ],
+        rating: initialData?.rating ?? 5.0,
+        reviewCount: initialData?.reviewCount ?? 12,
+        stock: initialData?.stock ?? 100,
+        isFeatured: true,
+        isNew: true,
+        isBestseller: false,
+      })
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="w-full max-w-xl bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
           <h3 className="font-bold text-lg text-slate-950">{initialData ? 'Edit Product' : 'Add New Product'}</h3>
           <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-900"><X className="w-5 h-5" /></button>
@@ -466,7 +545,7 @@ function ProductFormModal({
                 if (!slug) setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
               }}
               required
-              placeholder="e.g. Vintage Oversized Heavyweight Tee"
+              placeholder="e.g. Heavyweight Oversized Tee"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-slate-900"
             />
           </div>
@@ -500,15 +579,106 @@ function ProductFormModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-slate-700 font-semibold mb-1">Product Image URL</label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              required
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-slate-900"
-            />
+          {/* Dual Shirt Image Upload Area with Required Validation */}
+          <div className="space-y-3">
+            <label className="block text-slate-800 font-bold uppercase tracking-wider text-[11px]">
+              Garment Product Images <span className="text-rose-500 font-bold">* Both Required</span>
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
+              {/* Option 1: Front Shirt Image */}
+              <div>
+                <label className="block text-slate-600 font-semibold mb-1">1. Front Shirt Image (Required)</label>
+                <div
+                  className={cn(
+                    'border-2 border-dashed rounded-2xl p-3 text-center transition-all bg-slate-50 relative cursor-pointer min-h-[140px] flex flex-col items-center justify-center',
+                    !frontImageUrl && validationError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300 hover:border-slate-900'
+                  )}
+                  onClick={() => {
+                    const input = document.createElement('input')
+                    input.type = 'file'
+                    input.accept = 'image/png,image/webp,image/jpeg,image/jpg'
+                    input.onchange = (e) => {
+                      const file = (e.target as HTMLInputElement).files?.[0]
+                      if (file) handleFileUpload('front', file)
+                    }
+                    input.click()
+                  }}
+                >
+                  {isUploadingFront ? (
+                    <div className="py-4 flex flex-col items-center justify-center gap-1.5 text-indigo-600 font-semibold text-xs">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Uploading Front...</span>
+                    </div>
+                  ) : frontImageUrl ? (
+                    <div className="flex flex-col items-center gap-1.5">
+                      <div className="w-20 h-20 rounded-xl bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:8px_8px] bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center p-1.5 shadow-xs">
+                        <img src={resolveImageUrl(frontImageUrl)} alt="Front Shirt" className="w-full h-full object-contain drop-shadow-md" />
+                      </div>
+                      <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> Front Uploaded
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="py-2 flex flex-col items-center gap-1">
+                      <Upload className="w-6 h-6 text-slate-400" />
+                      <p className="text-slate-900 font-bold text-[11px]">Upload Front Shirt</p>
+                      <p className="text-slate-400 text-[9px]">PNG/WEBP · Max 10MB</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Option 2: Back Shirt Image */}
+              <div>
+                <label className="block text-slate-600 font-semibold mb-1">2. Back Shirt Image (Required)</label>
+                <div
+                  className={cn(
+                    'border-2 border-dashed rounded-2xl p-3 text-center transition-all bg-slate-50 relative cursor-pointer min-h-[140px] flex flex-col items-center justify-center',
+                    !backImageUrl && validationError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300 hover:border-slate-900'
+                  )}
+                  onClick={() => {
+                    const input = document.createElement('input')
+                    input.type = 'file'
+                    input.accept = 'image/png,image/webp,image/jpeg,image/jpg'
+                    input.onchange = (e) => {
+                      const file = (e.target as HTMLInputElement).files?.[0]
+                      if (file) handleFileUpload('back', file)
+                    }
+                    input.click()
+                  }}
+                >
+                  {isUploadingBack ? (
+                    <div className="py-4 flex flex-col items-center justify-center gap-1.5 text-indigo-600 font-semibold text-xs">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Uploading Back...</span>
+                    </div>
+                  ) : backImageUrl ? (
+                    <div className="flex flex-col items-center gap-1.5">
+                      <div className="w-20 h-20 rounded-xl bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:8px_8px] bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center p-1.5 shadow-xs">
+                        <img src={resolveImageUrl(backImageUrl)} alt="Back Shirt" className="w-full h-full object-contain drop-shadow-md" />
+                      </div>
+                      <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> Back Uploaded
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="py-2 flex flex-col items-center gap-1">
+                      <Upload className="w-6 h-6 text-slate-400" />
+                      <p className="text-slate-900 font-bold text-[11px]">Upload Back Shirt</p>
+                      <p className="text-slate-400 text-[9px]">PNG/WEBP · Max 10MB</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {validationError && (
+              <div className="flex items-center gap-1.5 text-rose-600 text-[11px] font-semibold mt-1.5 p-2 bg-rose-50 rounded-xl border border-rose-200">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{validationError}</span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -518,13 +688,16 @@ function ProductFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
+              placeholder="Detailed description of apparel piece..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-slate-900 resize-none"
             />
           </div>
 
           <div className="flex gap-2 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200">Cancel</button>
-            <button type="submit" className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 shadow-sm">Save Product</button>
+            <button type="button" onClick={onClose} disabled={isSubmitting} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200">Cancel</button>
+            <button type="submit" disabled={isUploadingFront || isUploadingBack || isSubmitting} className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 shadow-sm disabled:opacity-50">
+              {isSubmitting ? 'Saving to Database...' : 'Save Product'}
+            </button>
           </div>
         </form>
       </motion.div>

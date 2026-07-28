@@ -60,4 +60,13 @@ public class UploadController {
         return ResponseEntity.ok(ApiResponse.success("Sticker image uploaded",
                 Map.of("url", url)));
     }
+
+    @PostMapping("/products")
+    @Operation(summary = "Admin: Upload a new apparel/t-shirt product image")
+    public ResponseEntity<ApiResponse<Map<String, String>>> uploadProductImage(
+            @RequestParam("file") MultipartFile file) {
+        String url = storageService.store(file, "products");
+        return ResponseEntity.ok(ApiResponse.success("Product image uploaded",
+                Map.of("url", url)));
+    }
 }

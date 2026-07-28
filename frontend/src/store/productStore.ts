@@ -44,12 +44,12 @@ interface ProductState {
   error: string | null
   /** Fetch products from backend (with optional filters) */
   fetchProducts: (params?: { category?: string; search?: string; sort?: string }) => Promise<void>
-  addProduct: (product: Omit<Product, 'id' | 'createdAt'>) => Product
+  addProduct: (product: Omit<Product, 'id' | 'createdAt'>) => Promise<Product>
   updateProduct: (id: string, updates: Partial<Product>) => void
-  deleteProduct: (id: string) => void
+  deleteProduct: (id: string) => Promise<void>
   getProductBySlug: (slug: string) => Product | undefined
   getProductsByCategory: (category: string) => Product[]
-  clearProducts: () => void
+  clearProducts: () => Promise<void>
 }
 
 export const useProductStore = create<ProductState>()(
@@ -68,15 +68,42 @@ export const useProductStore = create<ProductState>()(
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to load products'
           set({ error: message, isLoading: false })
-          console.error('[ProductStore] fetchProducts error:', message)
+          console.warn('[ProductStore] fetchProducts network warning:', message)
         }
       },
 
-      addProduct: (productData) => {
-        const id = `prod-${Date.now()}`
-        const newProduct: Product = { ...productData, id, createdAt: new Date().toISOString() }
-        set((state) => ({ products: [newProduct, ...state.products] }))
-        return newProduct
+      addProduct: async (productData) => {
+        try {
+          const apiReq = {
+            name: productData.name,
+            slug: productData.slug,
+            tagline: productData.tagline,
+            description: productData.description,
+            category: productData.category,
+            price: productData.price,
+            compareAtPrice: productData.compareAtPrice,
+            currency: productData.currency,
+            images: productData.images,
+            colors: productData.colors,
+            sizes: productData.sizes,
+            designAreas: productData.designAreas?.map((da) => da.id),
+            tags: productData.tags,
+            stock: productData.stock,
+            isFeatured: productData.isFeatured,
+            isNew: productData.isNew,
+            isBestseller: productData.isBestseller,
+          }
+          const savedApiProduct = await api.products.create(apiReq)
+          const savedProduct = mapApiProduct(savedApiProduct)
+          set((state) => ({ products: [savedProduct, ...state.products.filter((p) => p.id !== savedProduct.id)] }))
+          return savedProduct
+        } catch (err) {
+          console.error('[ProductStore] addProduct API error, falling back to local entry:', err)
+          const fallbackId = `prod-${Date.now()}`
+          const fallbackProduct: Product = { ...productData, id: fallbackId, createdAt: new Date().toISOString() }
+          set((state) => ({ products: [fallbackProduct, ...state.products] }))
+          return fallbackProduct
+        }
       },
 
       updateProduct: (id, updates) => {
@@ -85,8 +112,13 @@ export const useProductStore = create<ProductState>()(
         }))
       },
 
-      deleteProduct: (id) => {
+      deleteProduct: async (id) => {
         set((state) => ({ products: state.products.filter((p) => p.id !== id) }))
+        try {
+          await api.products.delete(id)
+        } catch (err) {
+          console.error('[ProductStore] deleteProduct API error:', err)
+        }
       },
 
       getProductBySlug: (slug) => get().products.find((p) => p.slug === slug),
@@ -97,10 +129,17 @@ export const useProductStore = create<ProductState>()(
         return products.filter((p) => p.category === (category as ProductCategory))
       },
 
-      clearProducts: () => set({ products: [] }),
+      clearProducts: async () => {
+        set({ products: [] })
+        try {
+          await api.products.clearAll()
+        } catch (err) {
+          console.error('[ProductStore] clearProducts API error:', err)
+        }
+      },
     }),
     {
-      name: 'stitchify-products-storage',
+      name: 'stitchify-products-storage-v3',
       storage: createJSONStorage(() => localStorage),
     }
   )

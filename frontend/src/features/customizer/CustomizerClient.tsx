@@ -15,7 +15,7 @@ import { DESIGN_CATEGORIES } from '@/mock/designs'
 import { AI_EXAMPLE_PROMPTS, getInitialAIMessage, PROMPT_LIMIT } from '@/mock/aiResponses'
 import { api } from '@/lib/api'
 import type { AIMessage } from '@/types/ai'
-import { generateId, cn } from '@/lib/utils'
+import { generateId, cn, resolveImageUrl } from '@/lib/utils'
 import type { AnyLayer, DesignTransform, Design } from '@/types/design'
 import type { ProductSize } from '@/types/product'
 import { toast } from 'sonner'
@@ -520,12 +520,29 @@ export default function CustomizerClient({ productSlug, initialTab }: { productS
         <div className="flex-1 flex items-center justify-center p-8 bg-slate-100 relative overflow-hidden">
           {viewMode === '360' ? (
             <div className="w-full max-w-xl h-full max-h-[500px]">
-              <Apparel3DViewerDynamic colorHex={selectedColor} category={product.category} />
+              <Apparel3DViewerDynamic
+                colorHex={selectedColor}
+                category={product.category}
+                frontImageUrl={resolveImageUrl(product?.images?.[0])}
+                backImageUrl={resolveImageUrl(product?.images?.[1])}
+              />
             </div>
           ) : (
             <div className="relative w-full max-w-md aspect-square flex items-center justify-center bg-white rounded-3xl p-8 border border-slate-200 shadow-xl">
-              {/* Real Vector Apparel Representation */}
-              <ApparelMockup category={product.category} colorHex={selectedColor} className="w-full h-full drop-shadow-xl" />
+              {/* Exact Uploaded Shirt Representation (Front vs Back) */}
+              {product?.images?.[0] ? (
+                <img
+                  src={
+                    activeDesignArea?.id === 'back' && product.images[1]
+                      ? resolveImageUrl(product.images[1])
+                      : resolveImageUrl(product.images[0])
+                  }
+                  alt={`${product.name} ${activeDesignArea?.id === 'back' ? 'Back' : 'Front'}`}
+                  className="w-full h-full object-contain drop-shadow-xl select-none"
+                />
+              ) : (
+                <ApparelMockup category={product?.category ?? 'shirts'} colorHex={selectedColor} className="w-full h-full drop-shadow-xl" />
+              )}
 
               {/* Applied Layers Render */}
               {layers

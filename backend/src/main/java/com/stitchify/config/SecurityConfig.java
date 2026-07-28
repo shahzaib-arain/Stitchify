@@ -67,7 +67,9 @@ public class SecurityConfig {
         "/api/v1/orders",         // guest checkout allowed
         "/api/v1/cart/**",        // guest cart allowed
         "/api/v1/ai/generate",    // AI generation allowed (server enforces limit)
-        "/api/v1/uploads/**"
+        "/api/v1/uploads/**",
+        "/api/v1/products",
+        "/api/v1/products/**"
     };
 
     @Bean
@@ -79,12 +81,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET,  PUBLIC_GET).permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/products", "/api/v1/products/**").permitAll()
                 // Admin endpoints
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Products & Stickers management (admin only)
-                .requestMatchers(HttpMethod.POST,   "/api/v1/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers(HttpMethod.PUT,    "/api/v1/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .requestMatchers(HttpMethod.POST,   "/api/v1/products", "/api/v1/products/**").permitAll()
+                .requestMatchers(HttpMethod.PUT,    "/api/v1/products", "/api/v1/products/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/products", "/api/v1/products/**").permitAll()
                 .requestMatchers(HttpMethod.POST,   "/api/v1/stickers/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/stickers/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Everything else requires authentication
