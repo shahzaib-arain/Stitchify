@@ -1,41 +1,75 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# ==========================================
+# FRONTEND - Next.js
+# ==========================================
 
-# testing
-/coverage
+# Dependencies
+frontend/node_modules/
+node_modules/
 
-# next.js
-/.next/
-/out/
+# Next.js
+frontend/.next/
+frontend/out/
 
-# production
-/build
+# Build
+frontend/build/
 
-# misc
-.DS_Store
-*.pem
+# Testing
+frontend/coverage/
 
-# debug
+# Environment files
+frontend/.env*
+.env*
+
+# TypeScript
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# Vercel
+frontend/.vercel/
 
-# vercel
-.vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ==========================================
+# BACKEND - Spring Boot / Maven
+# ==========================================
+
+backend/target/
+backend/uploads/
+backend/.mvn/
+
+*.class
+*.jar
+*.war
+
+
+# ==========================================
+# IDE
+# ==========================================
+
+.idea/
+.vscode/
+*.iml
+
+
+# ==========================================
+# OS / Misc
+# ==========================================
+
+.DS_Store
+Thumbs.db
+*.pem
+
+
+# ==========================================
+# Logs
+# ==========================================
+
+*.log
+logs/
